@@ -16,6 +16,76 @@ namespace StaticExportWP\Utility;
 final class PathHelper {
 
 	/**
+	 * Reject system roots and WordPress directories as export destinations.
+	 *
+	 * @param string $path Requested absolute output directory.
+	 * @return bool Whether the destination is safe to own and remove.
+	 */
+	public function is_safe_output_directory( string $path ): bool {
+		if ( '' === $path || ! str_starts_with( $path, '/' ) || str_contains( $path, "\0" ) || is_link( rtrim( $path, '/' ) ) ) {
+			return false;
+		}
+
+		$path = $this->resolve_existing_ancestors( $path );
+		if ( false === $path ) {
+			return false;
+		}
+
+		$uploads   = wp_upload_dir();
+		$protected = array( '/', '/etc', '/usr', '/var', '/tmp', '/home', '/Users', '/Volumes', ABSPATH, $uploads['basedir'] );
+		foreach ( array( 'WP_CONTENT_DIR', 'WP_PLUGIN_DIR', 'WPMU_PLUGIN_DIR', 'SEWP_PATH' ) as $constant ) {
+			if ( defined( $constant ) ) {
+				$protected[] = constant( $constant );
+			}
+		}
+		foreach ( $protected as $directory ) {
+			$directory = $this->resolve_existing_ancestors( $directory );
+			if ( false === $directory ) {
+				return false;
+			}
+			if ( $path === $directory || str_starts_with( $directory, $path . '/' ) ) {
+				return false;
+			}
+		}
+
+		$content   = defined( 'WP_CONTENT_DIR' ) ? WP_CONTENT_DIR : ABSPATH . 'wp-content';
+		$forbidden = array( ABSPATH . 'wp-admin', ABSPATH . 'wp-includes', $content . '/plugins', $content . '/mu-plugins', $content . '/themes' );
+		foreach ( array( 'WP_PLUGIN_DIR', 'WPMU_PLUGIN_DIR', 'SEWP_PATH' ) as $constant ) {
+			if ( defined( $constant ) ) {
+				$forbidden[] = constant( $constant );
+			}
+		}
+		foreach ( $forbidden as $directory ) {
+			$directory = $this->resolve_existing_ancestors( $directory );
+			if ( false === $directory ) {
+				return false;
+			}
+			if ( $path === $directory || str_starts_with( $path, $directory . '/' ) ) {
+				return false;
+			}
+		}
+
+		return '' !== $path;
+	}
+
+	/**
+	 * Canonicalize a directory, including existing ancestors of a new path.
+	 *
+	 * @param string $path Absolute directory path.
+	 * @return string|false Canonical path without a trailing slash, or false.
+	 */
+	private function resolve_existing_ancestors( string $path ): string|false {
+		$parent = rtrim( str_replace( '\\', '/', $path ), '/' );
+		$suffix = '';
+		while ( '' !== $parent && ! file_exists( $parent ) && ! is_link( $parent ) ) {
+			$suffix = '/' . basename( $parent ) . $suffix;
+			$parent = dirname( $parent );
+		}
+		$real = realpath( '' === $parent ? '/' : $parent );
+		return false === $real ? false : rtrim( $this->resolve_path( $real . $suffix ), '/' );
+	}
+
+	/**
 	 * Convert a URL path to a filesystem path.
 	 *
 	 * Examples:
@@ -61,6 +131,20 @@ final class PathHelper {
 
 		if ( ! str_starts_with( $resolved, $base_dir . '/' ) && $resolved !== $base_dir ) {
 			return false;
+		}
+
+		// Existing ancestors can be symlinks, including when the target file is new.
+		$current = $base_dir;
+		foreach ( explode( '/', substr( $resolved, strlen( $base_dir ) + 1 ) ) as $part ) {
+			$current .= '/' . $part;
+			if ( ! file_exists( $current ) && ! is_link( $current ) ) {
+				continue;
+			}
+
+			$real = realpath( $current );
+			if ( false === $real || ( $real !== $base_dir && ! str_starts_with( $real, $base_dir . '/' ) ) ) {
+				return false;
+			}
 		}
 
 		return $resolved;

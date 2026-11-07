@@ -40,14 +40,16 @@ final class FileWriter {
 	 * Prepare the output directory: create it and write a .htaccess that prevents directory listing.
 	 *
 	 * @param string $output_dir Absolute path to the export output directory.
+	 * @throws \InvalidArgumentException When the destination is unsafe.
+	 * @throws \RuntimeException When the export marker cannot be written.
 	 */
 	public function initialize_output_dir( string $output_dir ): void {
+		if ( ! $this->path_helper->is_safe_output_directory( $output_dir ) ) {
+			throw new \InvalidArgumentException( 'Unsafe export output directory.' );
+		}
 		$this->path_helper->ensure_directory( $output_dir );
 
 		$htaccess = trailingslashit( $output_dir ) . '.htaccess';
-		if ( file_exists( $htaccess ) ) {
-			return;
-		}
 
 		global $wp_filesystem;
 		if ( empty( $wp_filesystem ) ) {
@@ -55,7 +57,12 @@ final class FileWriter {
 			WP_Filesystem();
 		}
 
-		$wp_filesystem->put_contents( $htaccess, "Options -Indexes\n", FS_CHMOD_FILE );
+		if ( ! $wp_filesystem->put_contents( trailingslashit( $output_dir ) . '.sewp-export', 'Static Export WP', FS_CHMOD_FILE ) ) {
+			throw new \RuntimeException( 'Could not mark export output directory.' );
+		}
+		if ( ! file_exists( $htaccess ) ) {
+			$wp_filesystem->put_contents( $htaccess, "Options -Indexes\n", FS_CHMOD_FILE );
+		}
 	}
 
 	/**
@@ -223,8 +230,25 @@ final class FileWriter {
 	 * @return bool True if the directory was removed (or did not exist), false on failure.
 	 */
 	public function clean_output( string $output_dir ): bool {
+		if ( ! $this->path_helper->is_safe_output_directory( $output_dir ) ) {
+			return false;
+		}
 		if ( ! is_dir( $output_dir ) ) {
 			return true;
+		}
+		$marker = trailingslashit( $output_dir ) . '.sewp-export';
+		if ( is_link( $marker ) || ! is_file( $marker ) || 'Static Export WP' !== file_get_contents( $marker ) ) {
+			return false;
+		}
+		// Filesystem backends may follow directory links during recursive deletion.
+		$items = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator( $output_dir, \FilesystemIterator::SKIP_DOTS ),
+			\RecursiveIteratorIterator::SELF_FIRST,
+		);
+		foreach ( $items as $item ) {
+			if ( $item->isLink() ) {
+				return false;
+			}
 		}
 
 		global $wp_filesystem;

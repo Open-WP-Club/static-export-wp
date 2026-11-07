@@ -101,13 +101,15 @@ npm run start
 composer phpcs
 ```
 
+Export cleanup only removes folders marked by this plugin. For an export created before 1.1.1, run an export into the folder first to create the marker. WordPress core and protected directories are rejected.
+
 ## Releasing
 
 Push a version tag to trigger the GitHub Actions workflow that builds a release ZIP:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag 1.1.1
+git push origin 1.1.1
 ```
 
 The workflow installs production dependencies, builds assets, stamps the version, and creates a GitHub Release with the plugin ZIP attached.

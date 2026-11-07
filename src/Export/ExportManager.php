@@ -85,24 +85,24 @@ final class ExportManager {
 		$this->file_writer->initialize_output_dir( $output_dir );
 
 		// Discover URLs.
-		$urls = $this->url_discovery->discover();
+		$urls = $this->settings->with_snapshot( $merged, fn() => $this->url_discovery->discover() );
 		$this->logger->info( 'Discovered URLs', array( 'count' => count( $urls ) ) );
 
 		// Enqueue all URLs.
 		$this->crawl_queue->enqueue( $export_id, $urls );
 
 		// Save to export log table.
-		$this->save_export_log( $export_id, $output_dir, $url_mode, $base_url, count( $urls ), $all_settings );
+		$this->save_export_log( $export_id, $output_dir, $url_mode, $base_url, count( $urls ), $merged );
 
 		// Set progress.
-		$this->progress->start( $export_id, count( $urls ) );
+		$this->progress->start( $export_id, count( $urls ), $merged );
 
 		$job = new ExportJob(
 			export_id: $export_id,
 			output_dir: $output_dir,
 			url_mode: $url_mode,
 			base_url: $base_url,
-			settings_snapshot: $all_settings,
+			settings_snapshot: $merged,
 			started_at: current_time( 'mysql' ),
 		);
 
@@ -130,10 +130,10 @@ final class ExportManager {
 	 */
 	public function run_sync( array $overrides = array(), ?callable $on_progress = null ): ExportJob {
 		$job         = $this->start( $overrides );
-		$batch_size  = (int) $this->settings->get( 'batch_size', 10 );
-		$rate_limit  = max( 1, (int) $this->settings->get( 'rate_limit', 50 ) );
+		$batch_size  = (int) ( $job->settings_snapshot['batch_size'] ?? 10 );
+		$rate_limit  = max( 1, (int) ( $job->settings_snapshot['rate_limit'] ?? 50 ) );
 		$delay_us    = (int) ( 1_000_000 / $rate_limit );
-		$max_retries = (int) $this->settings->get( 'max_retries', 3 );
+		$max_retries = (int) ( $job->settings_snapshot['max_retries'] ?? 3 );
 		$cancelled   = false;
 
 		// Process all pending URLs, then retry failed ones, repeat until done.
@@ -184,6 +184,21 @@ final class ExportManager {
 	 * @param object    $queue_item Queue row object with url and id properties.
 	 */
 	public function process_url( ExportJob $job, object $queue_item ): void {
+		$this->settings->with_snapshot(
+			$job->settings_snapshot,
+			function () use ( $job, $queue_item ): void {
+				$this->process_url_with_settings( $job, $queue_item );
+			}
+		);
+	}
+
+	/**
+	 * Execute process_url with the job settings already pinned.
+	 *
+	 * @param ExportJob $job Export job.
+	 * @param object    $queue_item Queue row.
+	 */
+	private function process_url_with_settings( ExportJob $job, object $queue_item ): void {
 		$result = $this->fetcher->fetch( $queue_item->url );
 		$this->process_fetched_result( $job, $queue_item, $result );
 	}
@@ -195,6 +210,21 @@ final class ExportManager {
 	 * @param object[]  $queue_items Queue rows from get_next_batch().
 	 */
 	public function process_batch( ExportJob $job, array $queue_items ): void {
+		$this->settings->with_snapshot(
+			$job->settings_snapshot,
+			function () use ( $job, $queue_items ): void {
+				$this->process_batch_with_settings( $job, $queue_items );
+			}
+		);
+	}
+
+	/**
+	 * Execute process_batch with the job settings already pinned.
+	 *
+	 * @param ExportJob $job Export job.
+	 * @param object[]  $queue_items Queue rows.
+	 */
+	private function process_batch_with_settings( ExportJob $job, array $queue_items ): void {
 		if ( null === $this->batch_fetcher || empty( $queue_items ) ) {
 			// Fallback to sequential if no batch fetcher.
 			foreach ( $queue_items as $queue_item ) {
@@ -233,6 +263,10 @@ final class ExportManager {
 	 * @param FetchResult $result     The fetch result for the queue item's URL.
 	 */
 	private function process_fetched_result( ExportJob $job, object $queue_item, FetchResult $result ): void {
+		if ( $this->progress->is_cancelled( $job->export_id ) ) {
+			return;
+		}
+
 		$this->logger->info( 'Processing URL', array( 'url' => $queue_item->url ) );
 
 		if ( ! $result->is_success() ) {
@@ -244,22 +278,16 @@ final class ExportManager {
 			return;
 		}
 
-		// Incremental export: skip unchanged content.
-		$incremental = (bool) $this->settings->get( 'incremental_export', false );
-		if ( $incremental && null !== $this->content_hash_store ) {
-			$new_hash    = ContentHashStore::hash_content( $result->body );
+		// Only reuse an existing, safe output file produced with identical settings.
+		$helper        = new \StaticExportWP\Utility\PathHelper();
+		$relative_path = $helper->url_to_filepath( $queue_item->url );
+		$existing_path = $helper->safe_path( $job->output_dir, $relative_path );
+		$unchanged     = false;
+		$incremental   = (bool) $this->settings->get( 'incremental_export', false );
+		if ( $incremental && null !== $this->content_hash_store && false !== $existing_path && is_file( $existing_path ) ) {
+			$new_hash    = ContentHashStore::hash_export_content( $result->body, $job->settings_snapshot );
 			$stored_hash = $this->content_hash_store->get_hash( $queue_item->url );
-
-			if ( null !== $stored_hash && $stored_hash === $new_hash ) {
-				$this->logger->info( 'Skipping unchanged URL', array( 'url' => $queue_item->url ) );
-				$this->crawl_queue->mark_completed(
-					(int) $queue_item->id,
-					$result->http_status,
-					$result->content_type,
-					'',
-				);
-				return;
-			}
+			$unchanged   = null !== $stored_hash && $stored_hash === $new_hash;
 		}
 
 		if ( $result->is_html() ) {
@@ -270,7 +298,7 @@ final class ExportManager {
 				$job->base_url,
 			);
 
-			$output_path = $this->file_writer->write_html(
+			$output_path = $unchanged ? $relative_path : $this->file_writer->write_html(
 				$job->output_dir,
 				$queue_item->url,
 				$processed['html'],
@@ -316,7 +344,7 @@ final class ExportManager {
 			);
 
 			if ( null !== $this->content_hash_store ) {
-				$content_hash = ContentHashStore::hash_content( $result->body );
+				$content_hash = ContentHashStore::hash_export_content( $result->body, $job->settings_snapshot );
 				$this->content_hash_store->store_hash(
 					$queue_item->url,
 					$content_hash,
@@ -340,6 +368,26 @@ final class ExportManager {
 	 * @param ExportJob $job The export job being finalized.
 	 */
 	public function finalize( ExportJob $job ): void {
+		$this->settings->with_snapshot(
+			$job->settings_snapshot,
+			function () use ( $job ): void {
+				$this->finalize_with_settings( $job );
+			}
+		);
+	}
+
+	/**
+	 * Execute finalize with the job settings already pinned.
+	 *
+	 * @param ExportJob $job Export job.
+	 */
+	private function finalize_with_settings( ExportJob $job ): void {
+		if ( $this->progress->is_cancelled( $job->export_id ) ) {
+			$this->progress->finish( $job->export_id, 'cancelled' );
+			$this->update_export_log( $job->export_id, 'cancelled', $this->crawl_queue->get_counts( $job->export_id ) );
+			return;
+		}
+
 		// Generate extra files.
 		$this->generate_404_page( $job );
 		$this->generate_robots_txt( $job );
@@ -354,6 +402,10 @@ final class ExportManager {
 		 * @param ExportJob $job The export job.
 		 */
 		do_action( 'sewp_post_export_process', $job );
+
+		if ( $this->progress->is_cancelled( $job->export_id ) ) {
+			return;
+		}
 
 		$counts = $this->crawl_queue->get_counts( $job->export_id );
 
@@ -406,6 +458,7 @@ final class ExportManager {
 	public function cancel( string $export_id ): void {
 		$this->progress->cancel( $export_id );
 		$this->scheduler->unschedule_all();
+		$this->update_export_log( $export_id, 'cancelled', $this->crawl_queue->get_counts( $export_id ) );
 	}
 
 	/**
@@ -417,7 +470,9 @@ final class ExportManager {
 			return null;
 		}
 
-		$settings = $this->settings->get_all();
+		$settings = ! empty( $progress['settings_snapshot'] )
+			? $progress['settings_snapshot']
+			: $this->settings->get_all();
 
 		return new ExportJob(
 			export_id: $progress['export_id'],
@@ -648,7 +703,7 @@ final class ExportManager {
 			$relative = $this->asset_url_to_relative_path( $asset_url, $site_url );
 
 			if ( '' !== $relative && $this->image_optimizer->is_optimizable( $relative ) ) {
-				$this->image_optimizer->optimize_and_track( $output_dir, $relative );
+				$this->image_optimizer->optimize_and_track( $output_dir, $relative, (int) $this->settings->get( 'image_quality', 80 ) );
 			}
 		}
 

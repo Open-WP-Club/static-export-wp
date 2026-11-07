@@ -43,10 +43,11 @@ final class ImageOptimizer {
 	 *
 	 * Deletes the original on success. Returns the new path, or false on failure.
 	 *
-	 * @param string $file_path Absolute path to the source image file.
+	 * @param string   $file_path Absolute path to the source image file.
+	 * @param int|null $quality Export-specific quality override.
 	 * @return string|false The new WebP file path, or false on failure.
 	 */
-	public function optimize( string $file_path ): string|false {
+	public function optimize( string $file_path, ?int $quality = null ): string|false {
 		$editor = wp_get_image_editor( $file_path );
 
 		if ( is_wp_error( $editor ) ) {
@@ -60,7 +61,7 @@ final class ImageOptimizer {
 			return false;
 		}
 
-		$editor->set_quality( $this->quality );
+		$editor->set_quality( $quality ?? $this->quality );
 
 		$webp_path = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $file_path );
 
@@ -89,10 +90,11 @@ final class ImageOptimizer {
 	 * Handles the cross-batch/shared-image case: if the original is already gone
 	 * but the .webp version exists on disk, just record the mapping.
 	 *
-	 * @param string $output_dir    Export output directory.
-	 * @param string $relative_path Path to the image, relative to the output directory.
+	 * @param string   $output_dir    Export output directory.
+	 * @param string   $relative_path Path to the image, relative to the output directory.
+	 * @param int|null $quality Export-specific quality override.
 	 */
-	public function optimize_and_track( string $output_dir, string $relative_path ): void {
+	public function optimize_and_track( string $output_dir, string $relative_path, ?int $quality = null ): void {
 		$absolute_path = trailingslashit( $output_dir ) . $relative_path;
 		$webp_relative = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $relative_path );
 
@@ -103,7 +105,7 @@ final class ImageOptimizer {
 
 		// Original exists — convert it.
 		if ( file_exists( $absolute_path ) ) {
-			$result = $this->optimize( $absolute_path );
+			$result = $this->optimize( $absolute_path, $quality );
 
 			if ( false === $result ) {
 				return; // Graceful degradation: keep original, no mapping.

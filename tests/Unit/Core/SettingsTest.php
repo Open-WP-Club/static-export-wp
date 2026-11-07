@@ -132,4 +132,18 @@ final class SettingsTest extends TestCase {
 		$result = $this->settings->sanitize( [ 'webhook_events' => [ 'completed', 'invalid', 'failed' ] ] );
 		$this->assertSame( [ 'completed', 'failed' ], $result['webhook_events'] );
 	}
+	public function test_snapshot_restores_live_settings_after_exception(): void {
+		$settings = new Settings();
+		$settings->update( [ 'base_url' => 'https://live.example/' ] );
+		try {
+			$settings->with_snapshot( [ 'base_url' => 'https://snapshot.example/' ], function () use ( $settings ): void {
+				$this->assertSame( 'https://snapshot.example/', $settings->get( 'base_url' ) );
+				throw new \RuntimeException( 'test' );
+			} );
+		} catch ( \RuntimeException $error ) {
+			$this->assertSame( 'test', $error->getMessage() );
+		}
+		$this->assertSame( 'https://live.example/', $settings->get( 'base_url' ) );
+	}
+
 }

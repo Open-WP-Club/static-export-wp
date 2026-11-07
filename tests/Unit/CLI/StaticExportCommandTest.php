@@ -197,6 +197,7 @@ final class StaticExportCommandTest extends TestCase {
 	public function test_clean_removes_existing_output_dir(): void {
 		mkdir( $this->output_dir, 0755, true );
 		file_put_contents( $this->output_dir . '/index.html', 'hi' );
+		file_put_contents( $this->output_dir . '/.sewp-export', 'Static Export WP' );
 
 		$this->command->clean( [], [ 'yes' => true ] );
 

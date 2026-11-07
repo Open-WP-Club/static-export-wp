@@ -22,18 +22,20 @@ final class ProgressTracker {
 	 *
 	 * @param string $export_id Export identifier.
 	 * @param int    $total     Total number of URLs expected to be processed.
+	 * @param array  $settings Settings snapshot for the export.
 	 */
-	public function start( string $export_id, int $total ): void {
+	public function start( string $export_id, int $total, array $settings = array() ): void {
 		update_option(
 			self::OPTION_KEY,
 			array(
-				'export_id'   => $export_id,
-				'status'      => 'running',
-				'total'       => $total,
-				'completed'   => 0,
-				'failed'      => 0,
-				'current_url' => '',
-				'started_at'  => current_time( 'mysql' ),
+				'export_id'         => $export_id,
+				'status'            => 'running',
+				'total'             => $total,
+				'completed'         => 0,
+				'failed'            => 0,
+				'current_url'       => '',
+				'started_at'        => current_time( 'mysql' ),
+				'settings_snapshot' => $settings,
 			)
 		);
 	}
@@ -128,6 +130,7 @@ final class ProgressTracker {
 	 * @param string $export_id Export identifier to check.
 	 *
 	 * @return bool True if the tracked progress belongs to this export and is cancelled.
+	 * @phpstan-impure Reads progress that another worker may update.
 	 */
 	public function is_cancelled( string $export_id ): bool {
 		$progress = $this->get();
@@ -140,6 +143,7 @@ final class ProgressTracker {
 	 * Check whether an export is currently running.
 	 *
 	 * @return bool True if the tracked progress status is 'running'.
+	 * @phpstan-impure Reads progress that another worker may update.
 	 */
 	public function is_running(): bool {
 		$progress = $this->get();
@@ -150,6 +154,7 @@ final class ProgressTracker {
 	 * Retrieve the current progress data.
 	 *
 	 * @return array|null Progress data array, or null if none is stored.
+	 * @phpstan-impure Reads progress that another worker may update.
 	 */
 	public function get(): ?array {
 		$data = get_option( self::OPTION_KEY );

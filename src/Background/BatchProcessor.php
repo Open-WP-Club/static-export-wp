@@ -54,8 +54,8 @@ final class BatchProcessor {
 			return;
 		}
 
-		$batch_size  = (int) $this->settings->get( 'batch_size', 10 );
-		$max_retries = (int) $this->settings->get( 'max_retries', 3 );
+		$batch_size  = (int) ( $job->settings_snapshot['batch_size'] ?? $this->settings->get( 'batch_size', 10 ) );
+		$max_retries = (int) ( $job->settings_snapshot['max_retries'] ?? $this->settings->get( 'max_retries', 3 ) );
 		$batch       = $this->crawl_queue->get_next_batch( $export_id, $batch_size );
 
 		if ( empty( $batch ) ) {
@@ -65,11 +65,14 @@ final class BatchProcessor {
 		}
 
 		// Rate limiting: track batch duration and sleep for remainder.
-		$rate_limit  = max( 1, (int) $this->settings->get( 'rate_limit', 50 ) );
+		$rate_limit  = max( 1, (int) ( $job->settings_snapshot['rate_limit'] ?? $this->settings->get( 'rate_limit', 50 ) ) );
 		$delay_us    = (int) ( 1_000_000 / $rate_limit );
 		$batch_start = microtime( true );
 
 		$this->export_manager->process_batch( $job, $batch );
+		if ( $this->progress->is_cancelled( $export_id ) ) {
+			return;
+		}
 
 		$elapsed_us  = (int) ( ( microtime( true ) - $batch_start ) * 1_000_000 );
 		$expected_us = count( $batch ) * $delay_us;

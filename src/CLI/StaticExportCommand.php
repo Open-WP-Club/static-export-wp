@@ -242,6 +242,9 @@ final class StaticExportCommand {
 	 * @param array $assoc_args Associative arguments; supports `yes`, passed through to the confirmation prompt.
 	 */
 	public function clean( array $args, array $assoc_args ): void {
+		if ( $this->progress->is_running() ) {
+			\WP_CLI::error( __( 'Cancel the running export before cleaning.', 'static-export-wp' ) );
+		}
 		$output_dir = $this->settings->get( 'output_dir' );
 
 		if ( ! is_dir( $output_dir ) ) {

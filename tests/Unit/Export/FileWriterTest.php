@@ -40,7 +40,17 @@ final class FileWriterTest extends TestCase {
 	protected function tearDown(): void {
 		// Clean up temp directory.
 		if ( is_dir( $this->output_dir ) ) {
-			array_map( 'unlink', glob( $this->output_dir . '/*' ) ?: [] );
+			$items = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator( $this->output_dir, \FilesystemIterator::SKIP_DOTS ),
+				\RecursiveIteratorIterator::CHILD_FIRST,
+			);
+			foreach ( $items as $item ) {
+				if ( $item->isDir() && ! $item->isLink() ) {
+					rmdir( $item->getPathname() );
+				} else {
+					unlink( $item->getPathname() );
+				}
+			}
 			rmdir( $this->output_dir );
 		}
 	}
@@ -60,6 +70,7 @@ final class FileWriterTest extends TestCase {
 
 		// Cleanup.
 		@unlink( $dir . '/.htaccess' );
+		@unlink( $dir . '/.sewp-export' );
 		@rmdir( $dir );
 	}
 
@@ -77,7 +88,41 @@ final class FileWriterTest extends TestCase {
 
 		// Cleanup.
 		@unlink( $dir . '/.htaccess' );
+		@unlink( $dir . '/.sewp-export' );
 		@rmdir( $dir );
+	}
+
+	public function test_clean_refuses_unmarked_directory(): void {
+		file_put_contents( $this->output_dir . '/keep.txt', 'keep' );
+		$this->assertFalse( $this->writer->clean_output( $this->output_dir ) );
+		$this->assertFileExists( $this->output_dir . '/keep.txt' );
+	}
+
+	public function test_clean_removes_marked_export(): void {
+		$GLOBALS['wp_filesystem'] = new \WP_Filesystem_Stub();
+		$this->writer->initialize_output_dir( $this->output_dir );
+		mkdir( $this->output_dir . '/nested' );
+		file_put_contents( $this->output_dir . '/nested/index.html', 'test' );
+		$this->assertTrue( $this->writer->clean_output( $this->output_dir ) );
+		$this->assertDirectoryDoesNotExist( $this->output_dir );
+	}
+
+	public function test_clean_refuses_symlinked_contents(): void {
+		$this->writer->initialize_output_dir( $this->output_dir );
+		symlink( ABSPATH, $this->output_dir . '/linked' );
+		$this->assertFalse( $this->writer->clean_output( $this->output_dir ) );
+		$this->assertDirectoryExists( ABSPATH );
+	}
+
+	public function test_clean_refuses_wordpress_root_even_with_marker(): void {
+		$marker = ABSPATH . '.sewp-export';
+		file_put_contents( $marker, 'Static Export WP' );
+		try {
+			$this->assertFalse( $this->writer->clean_output( ABSPATH ) );
+			$this->assertDirectoryExists( ABSPATH );
+		} finally {
+			unlink( $marker );
+		}
 	}
 
 	// ── write_html ─────────────────────────────────────────────────────────

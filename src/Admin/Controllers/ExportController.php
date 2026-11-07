@@ -99,6 +99,9 @@ final class ExportController {
 	 * @return \WP_REST_Response Response indicating whether the cleanup succeeded.
 	 */
 	public function clean(): \WP_REST_Response {
+		if ( $this->progress->is_running() ) {
+			return new \WP_REST_Response( array( 'error' => __( 'Cancel the running export before cleaning.', 'static-export-wp' ) ), 409 );
+		}
 		$settings   = \StaticExportWP\Core\Plugin::instance()->settings();
 		$output_dir = $settings->get( 'output_dir' );
 

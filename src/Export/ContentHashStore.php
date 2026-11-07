@@ -76,4 +76,16 @@ final class ContentHashStore {
 	public static function hash_content( string $content ): string {
 		return hash( 'sha256', $content );
 	}
+
+	/**
+	 * Include export configuration so changed output settings invalidate old pages.
+	 *
+	 * @param string $content Original response body.
+	 * @param array  $settings Export settings snapshot.
+	 * @return string Content and configuration hash.
+	 */
+	public static function hash_export_content( string $content, array $settings ): string {
+		ksort( $settings );
+		return self::hash_content( $content . "\0" . wp_json_encode( $settings ) );
+	}
 }

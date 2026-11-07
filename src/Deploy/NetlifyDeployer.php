@@ -75,6 +75,9 @@ final class NetlifyDeployer implements Deployer {
 
 		$deploy_id = $deploy['id'] ?? '';
 		$required  = $deploy['required'] ?? array();
+		if ( ! is_string( $deploy_id ) || '' === $deploy_id || ! is_array( $required ) ) {
+			return DeployResult::fail( 'Netlify deploy: invalid deploy response.' );
+		}
 
 		$this->logger->info(
 			'Netlify deploy: created',
@@ -136,7 +139,7 @@ final class NetlifyDeployer implements Deployer {
 			$message .= sprintf( ' %d upload errors.', $upload_errors );
 		}
 
-		return $upload_errors > 0 && 0 === $uploaded_count
+		return $upload_errors > 0
 			? DeployResult::fail( $message, array( 'deploy_id' => $deploy_id ) )
 			: DeployResult::ok( $message, array( 'deploy_id' => $deploy_id ) );
 	}

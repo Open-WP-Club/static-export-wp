@@ -203,6 +203,75 @@ final class ExportManagerTest extends TestCase {
 		$this->assertSame( $job->export_id, $current->export_id );
 	}
 
+	public function test_background_job_keeps_initial_settings_and_overrides(): void {
+		$manager = $this->build_manager();
+		$job = $manager->start( [ 'url_mode' => 'absolute', 'base_url' => 'https://static.example/' ] );
+		$this->settings->update( [ 'output_dir' => $this->output_dir . '/changed', 'base_url' => 'https://changed.example/' ] );
+		$current = $manager->get_current_job();
+		$this->assertSame( $job->output_dir, $current->output_dir );
+		$this->assertSame( 'absolute', $current->url_mode );
+		$this->assertSame( 'https://static.example/', $current->base_url );
+		$this->assertSame( $job->settings_snapshot, $current->settings_snapshot );
+		$inserts = array_values( array_filter( $GLOBALS['wpdb']->_call_log, fn( $c ) => 'insert' === $c['method'] && str_contains( $c['table'], 'sewp_export_log' ) ) );
+		$this->assertSame( $job->settings_snapshot, json_decode( $inserts[0]['data']['settings_snapshot'], true ) );
+	}
+
+	public function test_cancelled_export_does_not_finalize_or_deploy(): void {
+		$manager = $this->build_manager();
+		$job = $manager->start();
+		$manager->cancel( $job->export_id );
+		$manager->finalize( $job );
+		$this->assertTrue( $this->progress->is_cancelled( $job->export_id ) );
+		$this->assertFileDoesNotExist( $this->output_dir . '/robots.txt' );
+		$hooks = array_column( $GLOBALS['_wp_actions'], 'hook' );
+		$this->assertNotContains( 'sewp_after_export', $hooks );
+		$this->assertNotContains( 'sewp_post_export_process', $hooks );
+		$updates = array_values( array_filter( $GLOBALS['wpdb']->_call_log, fn( $c ) => 'update' === $c['method'] && str_contains( $c['table'], 'sewp_export_log' ) ) );
+		$this->assertSame( 'cancelled', end( $updates )['data']['status'] );
+	}
+
+	public function test_sync_cancellation_does_not_deploy_partial_export(): void {
+		$manager = $this->build_manager();
+		$GLOBALS['wpdb']->_get_var_returns = [ '1', '1' ];
+		$GLOBALS['wpdb']->_get_results_returns = [ [], [ (object) [ 'id' => 1, 'url' => 'https://example.com/' ] ] ];
+		$this->set_remote_response( 'https://example.com/', [
+			'response' => [ 'code' => 200 ],
+			'headers' => new \WP_HTTP_Headers_Stub( [ 'content-type' => 'text/html' ] ),
+			'body' => '<html><body>Partial</body></html>',
+		] );
+		$job = $manager->run_sync( [ 'rate_limit' => 1000 ], function () use ( $manager ): void {
+			$manager->cancel( $this->progress->get()['export_id'] );
+		} );
+		$this->assertTrue( $this->progress->is_cancelled( $job->export_id ) );
+		$this->assertFileDoesNotExist( $this->output_dir . '/robots.txt' );
+		$this->assertNotContains( 'sewp_after_export', array_column( $GLOBALS['_wp_actions'], 'hook' ) );
+	}
+
+	public function test_incremental_rebuilds_missing_file_and_uses_job_settings(): void {
+		$this->settings->update( [ 'incremental_export' => true ] );
+		$job = $this->make_job();
+		$manager = $this->build_manager_with_optional_deps( with_content_hash_store: true );
+		$body = '<html><body>Rebuilt</body></html>';
+		$this->set_remote_response( 'https://example.com/', [
+			'response' => [ 'code' => 200 ],
+			'headers' => new \WP_HTTP_Headers_Stub( [ 'content-type' => 'text/html' ] ),
+			'body' => $body,
+		] );
+		$GLOBALS['wpdb']->_get_var_returns[] = ContentHashStore::hash_export_content( $body, $job->settings_snapshot );
+		$this->settings->update( [ 'output_dir' => $this->output_dir . '/changed' ] );
+		$manager->process_url( $job, (object) [ 'id' => 5, 'url' => 'https://example.com/' ] );
+		$this->assertFileExists( $this->output_dir . '/index.html' );
+		$this->assertStringContainsString( 'Rebuilt', file_get_contents( $this->output_dir . '/index.html' ) );
+		$this->assertFileDoesNotExist( $this->output_dir . '/changed/index.html' );
+		$this->assertSame( $this->output_dir . '/changed', $this->settings->get( 'output_dir' ) );
+	}
+
+	public function test_export_hash_changes_with_output_configuration(): void {
+		$a = $this->settings->get_all();
+		$b = array_merge( $a, [ 'base_url' => 'https://static.example/' ] );
+		$this->assertNotSame( ContentHashStore::hash_export_content( 'same', $a ), ContentHashStore::hash_export_content( 'same', $b ) );
+	}
+
 	// ── process_url(): single-fetch path ──────────────────────────────────
 
 	public function test_process_url_writes_html_and_marks_completed(): void {
@@ -258,7 +327,6 @@ final class ExportManagerTest extends TestCase {
 
 	public function test_process_url_skips_unchanged_content_when_incremental(): void {
 		$manager    = $this->build_manager_with_optional_deps( with_content_hash_store: true );
-		$job        = $this->make_job();
 		$queue_item = (object) [ 'id' => 4, 'url' => 'https://example.com/' ];
 
 		$this->set_option( 'sewp_settings', [
@@ -266,6 +334,9 @@ final class ExportManagerTest extends TestCase {
 			'incremental_export' => true,
 		] );
 
+		$job = $this->make_job();
+		mkdir( $this->output_dir, 0755, true );
+		file_put_contents( $this->output_dir . '/index.html', 'existing export' );
 		$body = '<html><body>Same</body></html>';
 		$this->set_remote_response( 'https://example.com/', [
 			'response' => [ 'code' => 200 ],
@@ -275,13 +346,11 @@ final class ExportManagerTest extends TestCase {
 
 		// The wpdb stub doesn't persist data between calls, so queue the matching
 		// hash directly as the return value of the get_hash() SELECT.
-		$GLOBALS['wpdb']->_get_var_returns[] = ContentHashStore::hash_content( $body );
+		$GLOBALS['wpdb']->_get_var_returns[] = ContentHashStore::hash_export_content( $body, $job->settings_snapshot );
 
 		$manager->process_url( $job, $queue_item );
 
-		// mark_completed() must still be called (with an empty output path), but write_html
-		// must NOT have been invoked for unchanged content -- no file should exist.
-		$this->assertFileDoesNotExist( $this->output_dir . '/index.html' );
+		$this->assertSame( 'existing export', file_get_contents( $this->output_dir . '/index.html' ) );
 		$completed = array_values( array_filter(
 			$GLOBALS['wpdb']->_call_log,
 			fn( $c ) => 'update' === $c['method'] && ( $c['data']['status'] ?? null ) === 'completed',

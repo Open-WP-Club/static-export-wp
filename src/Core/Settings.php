@@ -15,6 +15,31 @@ namespace StaticExportWP\Core;
  */
 final class Settings {
 
+	/**
+	 * Settings pinned for the current export operation.
+	 *
+	 * @var array|null
+	 */
+	private ?array $snapshot = null;
+
+	/**
+	 * Run an operation with immutable export settings, restoring live reads afterwards.
+	 *
+	 * @template T
+	 * @param array         $snapshot Settings captured when the export started.
+	 * @param callable(): T $operation Operation to execute.
+	 * @return T
+	 */
+	public function with_snapshot( array $snapshot, callable $operation ): mixed {
+		$previous       = $this->snapshot;
+		$this->snapshot = $snapshot;
+		try {
+			return $operation();
+		} finally {
+			$this->snapshot = $previous;
+		}
+	}
+
 	public const string OPTION_KEY = 'sewp_settings';
 
 	/**
@@ -69,6 +94,9 @@ final class Settings {
 	 * @return array Settings values, keyed by setting name.
 	 */
 	public function get_all(): array {
+		if ( null !== $this->snapshot ) {
+			return wp_parse_args( $this->snapshot, $this->defaults() );
+		}
 		$saved = get_option( self::OPTION_KEY, array() );
 		return wp_parse_args( $saved, $this->defaults() );
 	}
