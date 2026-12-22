@@ -14,7 +14,7 @@ Export your WordPress site as static HTML files. Crawls every page like a browse
 
 ## Requirements
 
-- PHP 8.1+
+- PHP 8.3+
 - WordPress 6.4+
 
 ## Installation
@@ -34,6 +34,7 @@ npm run build
 ```
 
 Activate the plugin in **Plugins → Static Export**, then open **Static Export** from the admin menu.
+For WordPress Playground or a manual upload, use a release ZIP containing the Composer dependencies and built admin assets. A GitHub source archive does not include them.
 
 ## WP-CLI
 
@@ -89,6 +90,8 @@ Clearly labelled promotional campaigns, separate from our supporters.
 <!-- OPENWPCLUB_SPONSORS_END -->
 
 ## Development
+
+Building the admin interface requires Node.js 22.22.2 or newer in a supported release line (22, 24 or 26+).
 
 ```bash
 # Watch mode for JS development

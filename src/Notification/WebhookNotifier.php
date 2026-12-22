@@ -201,12 +201,13 @@ final class WebhookNotifier {
 			$headers['X-SEWP-Signature'] = 'sha256=' . $signature;
 		}
 
-		return wp_remote_post(
+		return wp_safe_remote_post(
 			$url,
 			array(
-				'headers' => $headers,
-				'body'    => $body,
-				'timeout' => 15,
+				'headers'     => $headers,
+				'body'        => $body,
+				'timeout'     => 15,
+				'redirection' => 0,
 			)
 		);
 	}

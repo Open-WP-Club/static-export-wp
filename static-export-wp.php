@@ -39,9 +39,20 @@ if ( version_compare( PHP_VERSION, '8.3', '<' ) ) {
 	return;
 }
 
-if ( file_exists( SEWP_PATH . 'vendor/autoload.php' ) ) {
-	require_once SEWP_PATH . 'vendor/autoload.php';
+if ( ! file_exists( SEWP_PATH . 'vendor/autoload.php' ) ) {
+	add_action(
+		'admin_notices',
+		function () {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html__( 'Static Export WP dependencies are missing. Install the release ZIP or run composer install in the plugin directory.', 'static-export-wp' )
+			);
+		}
+	);
+	return;
 }
+
+require_once SEWP_PATH . 'vendor/autoload.php';
 
 register_activation_hook( SEWP_FILE, array( \StaticExportWP\Core\Activator::class, 'activate' ) );
 register_deactivation_hook( SEWP_FILE, array( \StaticExportWP\Core\Deactivator::class, 'deactivate' ) );

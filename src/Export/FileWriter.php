@@ -11,6 +11,7 @@ namespace StaticExportWP\Export;
 
 use StaticExportWP\Utility\Logger;
 use StaticExportWP\Utility\PathHelper;
+use StaticExportWP\Utility\UrlHelper;
 
 /**
  * Handles all filesystem writes for a static export: output directory setup,
@@ -115,6 +116,9 @@ final class FileWriter {
 	 * @return string|false The relative file path on success, false on failure.
 	 */
 	public function copy_asset( string $output_dir, string $asset_url, string $site_url ): string|false {
+		if ( ! UrlHelper::same_origin( $asset_url, $site_url ) ) {
+			return false;
+		}
 		$relative_path = $this->asset_url_to_path( $asset_url, $site_url );
 
 		if ( '' === $relative_path ) {
@@ -162,8 +166,9 @@ final class FileWriter {
 			$response = wp_remote_get(
 				$asset_url,
 				array(
-					'timeout'   => 30,
-					'sslverify' => (bool) apply_filters( 'sewp_sslverify', true ),
+					'timeout'     => 30,
+					'redirection' => 0,
+					'sslverify'   => (bool) apply_filters( 'sewp_sslverify', true ),
 				)
 			);
 
@@ -218,9 +223,10 @@ final class FileWriter {
 			$url_path = substr( $url_path, strlen( $site_path ) );
 		}
 
-		$local = ABSPATH . ltrim( $url_path, '/' );
+		$root  = realpath( ABSPATH );
+		$local = realpath( ABSPATH . ltrim( $url_path, '/' ) );
 
-		return file_exists( $local ) ? $local : null;
+		return false !== $root && false !== $local && str_starts_with( $local, rtrim( $root, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) && is_file( $local ) ? $local : null;
 	}
 
 	/**

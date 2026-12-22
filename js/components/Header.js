@@ -11,7 +11,9 @@ export default function Header( { tabs, activeTab, onTabChange } ) {
 				{ tabs.map( ( tab ) => (
 					<Button
 						key={ tab.name }
-						variant={ activeTab === tab.name ? 'primary' : 'secondary' }
+						variant={
+							activeTab === tab.name ? 'primary' : 'secondary'
+						}
 						onClick={ () => onTabChange( tab.name ) }
 						className="sewp-header__tab"
 					>

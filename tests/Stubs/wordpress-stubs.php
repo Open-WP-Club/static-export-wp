@@ -183,6 +183,14 @@ if ( ! function_exists( 'wp_remote_post' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_safe_remote_post' ) ) {
+	function wp_safe_remote_post( string $url, array $args = [] ): array|WP_Error {
+		global $_wp_safe_remote_post_args;
+		$_wp_safe_remote_post_args = $args;
+		return wp_remote_post( $url, $args );
+	}
+}
+
 if ( ! function_exists( 'wp_remote_request' ) ) {
 	function wp_remote_request( string $url, array $args = [] ): array|WP_Error {
 		global $_wp_remote_responses;

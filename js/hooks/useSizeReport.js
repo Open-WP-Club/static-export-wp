@@ -8,17 +8,20 @@ export default function useSizeReport() {
 	useEffect( () => {
 		let cancelled = false;
 
-		api.getSizeReport().then( ( result ) => {
-			if ( ! cancelled ) {
-				setData( result );
-			}
-		} ).catch( () => {
-			// Ignore — data stays null.
-		} ).finally( () => {
-			if ( ! cancelled ) {
-				setLoading( false );
-			}
-		} );
+		api.getSizeReport()
+			.then( ( result ) => {
+				if ( ! cancelled ) {
+					setData( result );
+				}
+			} )
+			.catch( () => {
+				// Ignore — data stays null.
+			} )
+			.finally( () => {
+				if ( ! cancelled ) {
+					setLoading( false );
+				}
+			} );
 
 		return () => {
 			cancelled = true;

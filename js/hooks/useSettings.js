@@ -38,5 +38,12 @@ export default function useSettings() {
 		fetchSettings();
 	}, [ fetchSettings ] );
 
-	return { settings, loading, saving, error, saveSettings, refresh: fetchSettings };
+	return {
+		settings,
+		loading,
+		saving,
+		error,
+		saveSettings,
+		refresh: fetchSettings,
+	};
 }

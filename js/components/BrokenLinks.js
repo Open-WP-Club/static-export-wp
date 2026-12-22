@@ -44,19 +44,35 @@ export default function BrokenLinks() {
 				</CardHeader>
 				<CardBody>
 					{ ! exportId && (
-						<p>{ __( 'No exports found. Run an export first.', 'static-export-wp' ) }</p>
+						<p>
+							{ __(
+								'No exports found. Run an export first.',
+								'static-export-wp'
+							) }
+						</p>
 					) }
 					{ exportId && links.length === 0 && (
-						<p>{ __( 'No broken links found in the latest export.', 'static-export-wp' ) }</p>
+						<p>
+							{ __(
+								'No broken links found in the latest export.',
+								'static-export-wp'
+							) }
+						</p>
 					) }
 					{ links.length > 0 && (
 						<table className="sewp-broken-links__table widefat striped">
 							<thead>
 								<tr>
 									<th>{ __( 'URL', 'static-export-wp' ) }</th>
-									<th>{ __( 'Status', 'static-export-wp' ) }</th>
-									<th>{ __( 'Referrer', 'static-export-wp' ) }</th>
-									<th>{ __( 'Error', 'static-export-wp' ) }</th>
+									<th>
+										{ __( 'Status', 'static-export-wp' ) }
+									</th>
+									<th>
+										{ __( 'Referrer', 'static-export-wp' ) }
+									</th>
+									<th>
+										{ __( 'Error', 'static-export-wp' ) }
+									</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -74,7 +90,9 @@ export default function BrokenLinks() {
 											{ link.referrer ? (
 												<code>{ link.referrer }</code>
 											) : (
-												<span className="sewp-broken-links__na">—</span>
+												<span className="sewp-broken-links__na">
+													—
+												</span>
 											) }
 										</td>
 										<td>{ link.error_message || '—' }</td>

@@ -84,6 +84,11 @@ final class AssetCollectorTest extends TestCase {
 		$this->assertEmpty( $assets );
 	}
 
+	public function test_rejects_hostnames_that_only_start_with_the_site_host(): void {
+		$html = '<script src="https://example.com.attacker.test/evil.js"></script>';
+		$this->assertSame( [], $this->collector->collect_from_html( $html, 'https://example.com' ) );
+	}
+
 	public function test_deduplicates(): void {
 		$html   = '<html><body><img src="/img/photo.jpg"><img src="/img/photo.jpg"></body></html>';
 		$assets = $this->collector->collect_from_html( $html, 'https://example.com' );

@@ -1,5 +1,11 @@
 import { useState } from '@wordpress/element';
-import { Button, Card, CardBody, CardHeader, Notice } from '@wordpress/components';
+import {
+	Button,
+	Card,
+	CardBody,
+	CardHeader,
+	Notice,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { api } from '../api';
 import useExportStatus from '../hooks/useExportStatus';
@@ -12,7 +18,8 @@ export default function ExportProgress() {
 	const { status, refresh } = useExportStatus( true );
 
 	const isRunning = status?.status === 'running';
-	const isCompleted = status?.status === 'completed' || status?.status === 'failed';
+	const isCompleted =
+		status?.status === 'completed' || status?.status === 'failed';
 	const isIdle = ! status || status.status === 'idle';
 	const total = status?.total || 0;
 	const completed = status?.completed || 0;
@@ -43,7 +50,13 @@ export default function ExportProgress() {
 	};
 
 	const handleClean = async () => {
-		if ( ! window.confirm( __( 'Delete the exported files?', 'static-export-wp' ) ) ) {
+		if (
+			// Confirm before deleting exported files.
+			// eslint-disable-next-line no-alert
+			! window.confirm(
+				__( 'Delete the exported files?', 'static-export-wp' )
+			)
+		) {
 			return;
 		}
 		try {
@@ -57,7 +70,11 @@ export default function ExportProgress() {
 	return (
 		<div className="sewp-export">
 			{ error && (
-				<Notice status="error" isDismissible onDismiss={ () => setError( null ) }>
+				<Notice
+					status="error"
+					isDismissible
+					onDismiss={ () => setError( null ) }
+				>
 					{ error }
 				</Notice>
 			) }
@@ -69,7 +86,12 @@ export default function ExportProgress() {
 				<CardBody>
 					{ isIdle && (
 						<div className="sewp-export__idle">
-							<p>{ __( 'No export is currently running.', 'static-export-wp' ) }</p>
+							<p>
+								{ __(
+									'No export is currently running.',
+									'static-export-wp'
+								) }
+							</p>
 							<Button
 								variant="primary"
 								onClick={ handleStart }
@@ -90,31 +112,51 @@ export default function ExportProgress() {
 										style={ { width: `${ percent }%` } }
 									/>
 								</div>
-								<span className="sewp-export__percent">{ percent }%</span>
+								<span className="sewp-export__percent">
+									{ percent }%
+								</span>
 							</div>
 
 							<dl className="sewp-export__stats">
 								<dt>{ __( 'Status', 'static-export-wp' ) }</dt>
 								<dd>
-									<span className={ `sewp-status sewp-status--${ status.status }` }>
+									<span
+										className={ `sewp-status sewp-status--${ status.status }` }
+									>
 										{ status.status }
 									</span>
 								</dd>
 
-								<dt>{ __( 'Completed', 'static-export-wp' ) }</dt>
-								<dd>{ completed } / { total }</dd>
+								<dt>
+									{ __( 'Completed', 'static-export-wp' ) }
+								</dt>
+								<dd>
+									{ completed } / { total }
+								</dd>
 
 								{ failed > 0 && (
 									<>
-										<dt>{ __( 'Failed', 'static-export-wp' ) }</dt>
+										<dt>
+											{ __(
+												'Failed',
+												'static-export-wp'
+											) }
+										</dt>
 										<dd>{ failed }</dd>
 									</>
 								) }
 
 								{ status?.current_url && isRunning && (
 									<>
-										<dt>{ __( 'Current', 'static-export-wp' ) }</dt>
-										<dd className="sewp-export__current-url">{ status.current_url }</dd>
+										<dt>
+											{ __(
+												'Current',
+												'static-export-wp'
+											) }
+										</dt>
+										<dd className="sewp-export__current-url">
+											{ status.current_url }
+										</dd>
 									</>
 								) }
 							</dl>
@@ -128,7 +170,10 @@ export default function ExportProgress() {
 										isBusy={ cancelling }
 										disabled={ cancelling }
 									>
-										{ __( 'Cancel Export', 'static-export-wp' ) }
+										{ __(
+											'Cancel Export',
+											'static-export-wp'
+										) }
 									</Button>
 								) }
 
@@ -140,32 +185,52 @@ export default function ExportProgress() {
 											isBusy={ starting }
 											disabled={ starting }
 										>
-											{ __( 'New Export', 'static-export-wp' ) }
+											{ __(
+												'New Export',
+												'static-export-wp'
+											) }
 										</Button>
-										{ isCompleted && window.sewpConfig?.downloadUrl && (
-											<Button
-												variant="secondary"
-												href={ window.sewpConfig.downloadUrl }
-											>
-												{ __( 'Download ZIP', 'static-export-wp' ) }
-											</Button>
-										) }
-										{ isCompleted && window.sewpConfig?.previewUrl && (
-											<Button
-												variant="secondary"
-												href={ window.sewpConfig.previewUrl }
-												target="_blank"
-												rel="noopener noreferrer"
-											>
-												{ __( 'Preview Site', 'static-export-wp' ) }
-											</Button>
-										) }
+										{ isCompleted &&
+											window.sewpConfig?.downloadUrl && (
+												<Button
+													variant="secondary"
+													href={
+														window.sewpConfig
+															.downloadUrl
+													}
+												>
+													{ __(
+														'Download ZIP',
+														'static-export-wp'
+													) }
+												</Button>
+											) }
+										{ isCompleted &&
+											window.sewpConfig?.previewUrl && (
+												<Button
+													variant="secondary"
+													href={
+														window.sewpConfig
+															.previewUrl
+													}
+													target="_blank"
+													rel="noopener noreferrer"
+												>
+													{ __(
+														'Preview Site',
+														'static-export-wp'
+													) }
+												</Button>
+											) }
 										<Button
 											variant="secondary"
 											isDestructive
 											onClick={ handleClean }
 										>
-											{ __( 'Clean Output', 'static-export-wp' ) }
+											{ __(
+												'Clean Output',
+												'static-export-wp'
+											) }
 										</Button>
 									</>
 								) }

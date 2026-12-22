@@ -25,7 +25,7 @@ use StaticExportWP\Notification\WebhookNotifier;
  */
 final class RestApi {
 
-	private const string NAMESPACE = 'sewp/v1';
+	private const string REST_NAMESPACE = 'sewp/v1';
 
 	/**
 	 * Create the REST API registrar.
@@ -56,7 +56,7 @@ final class RestApi {
 
 		// Settings.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/settings',
 			array(
 				array(
@@ -74,7 +74,7 @@ final class RestApi {
 
 		// Export actions.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/start',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -84,7 +84,7 @@ final class RestApi {
 		);
 
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/cancel',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -94,7 +94,7 @@ final class RestApi {
 		);
 
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/status',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -104,7 +104,7 @@ final class RestApi {
 		);
 
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/clean',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -114,7 +114,7 @@ final class RestApi {
 		);
 
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/discover-urls',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -133,7 +133,7 @@ final class RestApi {
 
 		// Post types.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/post-types',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -154,7 +154,7 @@ final class RestApi {
 
 		// Export log.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/log',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -165,7 +165,7 @@ final class RestApi {
 
 		// Size report.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/size-report',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
@@ -176,7 +176,7 @@ final class RestApi {
 
 		// Webhook test.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/webhook/test',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -191,7 +191,7 @@ final class RestApi {
 		// Broken links.
 		$broken_link_controller = new BrokenLinkController( $this->crawl_queue );
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/export/broken-links',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,

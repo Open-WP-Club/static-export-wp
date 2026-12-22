@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace StaticExportWP\Export;
 
+use StaticExportWP\Utility\UrlHelper;
+
 /**
  * Scans HTML documents and CSS content for asset URLs (link/script/img/source/video
  * elements, srcset attributes, and CSS url() references), filtering the results to
@@ -197,7 +199,7 @@ final class AssetCollector {
 			$stripped = strtok( $url, '?#' );
 			$clean    = $stripped ? $stripped : $url;
 
-			if ( ! str_starts_with( $clean, $site_url ) ) {
+			if ( ! UrlHelper::same_origin( $clean, $site_url ) ) {
 				continue;
 			}
 

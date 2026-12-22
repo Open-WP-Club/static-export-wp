@@ -1,14 +1,26 @@
 import { Card, CardHeader, CardBody, Spinner } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import useSizeReport from '../hooks/useSizeReport';
 
 const CATEGORIES = [
 	{ key: 'html', label: 'HTML', color: '#2271b1' },
 	{ key: 'css', label: 'CSS', color: '#9b59b6' },
 	{ key: 'js', label: 'JS', color: '#f0b849' },
-	{ key: 'images', label: __( 'Images', 'static-export-wp' ), color: '#00a32a' },
-	{ key: 'fonts', label: __( 'Fonts', 'static-export-wp' ), color: '#d63638' },
-	{ key: 'other', label: __( 'Other', 'static-export-wp' ), color: '#a7aaad' },
+	{
+		key: 'images',
+		label: __( 'Images', 'static-export-wp' ),
+		color: '#00a32a',
+	},
+	{
+		key: 'fonts',
+		label: __( 'Fonts', 'static-export-wp' ),
+		color: '#d63638',
+	},
+	{
+		key: 'other',
+		label: __( 'Other', 'static-export-wp' ),
+		color: '#a7aaad',
+	},
 ];
 
 function formatBytes( bytes ) {
@@ -34,7 +46,11 @@ function SizeBreakdown( { report } ) {
 
 	return (
 		<div className="sewp-size-breakdown">
-			<div className="sewp-size-bar" role="img" aria-label={ __( 'Size breakdown bar', 'static-export-wp' ) }>
+			<div
+				className="sewp-size-bar"
+				role="img"
+				aria-label={ __( 'Size breakdown bar', 'static-export-wp' ) }
+			>
 				{ CATEGORIES.map( ( cat ) => {
 					const size = report[ cat.key ] || 0;
 					const pct = ( size / total ) * 100;
@@ -45,7 +61,10 @@ function SizeBreakdown( { report } ) {
 						<div
 							key={ cat.key }
 							className="sewp-size-bar__segment"
-							style={ { width: `${ pct }%`, backgroundColor: cat.color } }
+							style={ {
+								width: `${ pct }%`,
+								backgroundColor: cat.color,
+							} }
 							title={ `${ cat.label }: ${ formatBytes( size ) }` }
 						/>
 					);
@@ -58,7 +77,10 @@ function SizeBreakdown( { report } ) {
 						return null;
 					}
 					return (
-						<span key={ cat.key } className="sewp-size-legend__item">
+						<span
+							key={ cat.key }
+							className="sewp-size-legend__item"
+						>
 							<span
 								className="sewp-size-legend__dot"
 								style={ { backgroundColor: cat.color } }
@@ -68,7 +90,11 @@ function SizeBreakdown( { report } ) {
 					);
 				} ) }
 				<span className="sewp-size-legend__total">
-					{ __( 'Total', 'static-export-wp' ) }: { formatBytes( total ) }
+					{ sprintf(
+						/* translators: %s: total export size. */
+						__( 'Total: %s', 'static-export-wp' ),
+						formatBytes( total )
+					) }
 				</span>
 			</div>
 		</div>
@@ -98,11 +124,13 @@ function SizeTrend( { exports } ) {
 	const plotH = H - PAD_Y * 2;
 	const stepX = totals.length > 1 ? plotW / ( totals.length - 1 ) : 0;
 
-	const points = totals.map( ( val, i ) => {
-		const x = PAD_X + i * stepX;
-		const y = PAD_Y + plotH - ( val / maxVal ) * plotH;
-		return `${ x },${ y }`;
-	} ).join( ' ' );
+	const points = totals
+		.map( ( val, i ) => {
+			const x = PAD_X + i * stepX;
+			const y = PAD_Y + plotH - ( val / maxVal ) * plotH;
+			return `${ x },${ y }`;
+		} )
+		.join( ' ' );
 
 	// Y-axis labels.
 	const yLabels = [ 0, maxVal / 2, maxVal ].map( ( val, i ) => ( {
@@ -125,7 +153,11 @@ function SizeTrend( { exports } ) {
 			<h4 className="sewp-size-trend__title">
 				{ __( 'Total Size Trend', 'static-export-wp' ) }
 			</h4>
-			<svg viewBox={ `0 0 ${ W } ${ H }` } className="sewp-size-trend__svg" aria-label={ __( 'Size trend graph', 'static-export-wp' ) }>
+			<svg
+				viewBox={ `0 0 ${ W } ${ H }` }
+				className="sewp-size-trend__svg"
+				aria-label={ __( 'Size trend graph', 'static-export-wp' ) }
+			>
 				{ /* Grid lines */ }
 				{ yLabels.map( ( l ) => (
 					<line
@@ -180,10 +212,22 @@ function SizeTrend( { exports } ) {
 				} ) }
 
 				{ /* X-axis labels */ }
-				<text x={ PAD_X } y={ H - 2 } textAnchor="middle" fontSize="9" fill="#50575e">
+				<text
+					x={ PAD_X }
+					y={ H - 2 }
+					textAnchor="middle"
+					fontSize="9"
+					fill="#50575e"
+				>
 					{ formatDate( sorted[ 0 ]?.completed_at ) }
 				</text>
-				<text x={ W - PAD_X } y={ H - 2 } textAnchor="middle" fontSize="9" fill="#50575e">
+				<text
+					x={ W - PAD_X }
+					y={ H - 2 }
+					textAnchor="middle"
+					fontSize="9"
+					fill="#50575e"
+				>
 					{ formatDate( sorted[ sorted.length - 1 ]?.completed_at ) }
 				</text>
 			</svg>
@@ -215,7 +259,10 @@ export default function SizeReport() {
 				</CardHeader>
 				<CardBody>
 					<p className="sewp-size-report__empty">
-						{ __( 'No size data yet. Run an export to see the breakdown.', 'static-export-wp' ) }
+						{ __(
+							'No size data yet. Run an export to see the breakdown.',
+							'static-export-wp'
+						) }
 					</p>
 				</CardBody>
 			</Card>

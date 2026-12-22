@@ -128,6 +128,7 @@ final class WebhookNotifierTest extends TestCase {
 
 	public function test_send_test_returns_success_on_200(): void {
 		global $_wp_remote_responses;
+		global $_wp_safe_remote_post_args;
 		$webhook_url = 'https://hooks.example.com/webhook';
 
 		$_wp_remote_responses[ $webhook_url ] = [
@@ -147,6 +148,7 @@ final class WebhookNotifierTest extends TestCase {
 
 		$this->assertSame( 200, $result->get_status() );
 		$this->assertTrue( $result->get_data()['success'] );
+		$this->assertSame( 0, $_wp_safe_remote_post_args['redirection'] );
 	}
 
 	public function test_send_test_blocked_for_loopback_ip(): void {

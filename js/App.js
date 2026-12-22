@@ -31,7 +31,7 @@ export default function App() {
 				{ activeTab === 'export' && <ExportProgress /> }
 				{ activeTab === 'settings' && <Settings /> }
 				{ activeTab === 'log' && <ExportLog /> }
-			{ activeTab === 'broken-links' && <BrokenLinks /> }
+				{ activeTab === 'broken-links' && <BrokenLinks /> }
 			</div>
 		</div>
 	);

@@ -1,5 +1,11 @@
 import { useState } from '@wordpress/element';
-import { Button, Card, CardBody, CardHeader, Notice } from '@wordpress/components';
+import {
+	Button,
+	Card,
+	CardBody,
+	CardHeader,
+	Notice,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { api } from '../api';
 import useExportStatus from '../hooks/useExportStatus';
@@ -41,7 +47,11 @@ export default function Dashboard( { onNavigate } ) {
 	return (
 		<div className="sewp-dashboard">
 			{ error && (
-				<Notice status="error" isDismissible onDismiss={ () => setError( null ) }>
+				<Notice
+					status="error"
+					isDismissible
+					onDismiss={ () => setError( null ) }
+				>
 					{ error }
 				</Notice>
 			) }
@@ -59,7 +69,7 @@ export default function Dashboard( { onNavigate } ) {
 							disabled={ starting || isRunning }
 						>
 							{ isRunning
-								? __( 'Export Running...', 'static-export-wp' )
+								? __( 'Export Running…', 'static-export-wp' )
 								: __( 'Start Export', 'static-export-wp' ) }
 						</Button>
 
@@ -82,8 +92,14 @@ export default function Dashboard( { onNavigate } ) {
 
 					{ urlCount !== null && (
 						<p className="sewp-dashboard__url-count">
-							{ /* translators: %d: number of URLs */ }
-							{ sprintf( __( 'Found %d URLs to export.', 'static-export-wp' ), urlCount ) }
+							{ sprintf(
+								/* translators: %d: number of URLs */
+								__(
+									'Found %d URLs to export.',
+									'static-export-wp'
+								),
+								urlCount
+							) }
 						</p>
 					) }
 				</CardBody>
@@ -97,26 +113,40 @@ export default function Dashboard( { onNavigate } ) {
 					<CardBody>
 						<dl className="sewp-dashboard__status-grid">
 							<dt>{ __( 'Status', 'static-export-wp' ) }</dt>
-							<dd><span className={ `sewp-status sewp-status--${ status.status }` }>{ status.status }</span></dd>
+							<dd>
+								<span
+									className={ `sewp-status sewp-status--${ status.status }` }
+								>
+									{ status.status }
+								</span>
+							</dd>
 
 							<dt>{ __( 'Progress', 'static-export-wp' ) }</dt>
-							<dd>{ ( status.completed || 0 ) } / { status.total || 0 }</dd>
+							<dd>
+								{ status.completed || 0 } /{ ' ' }
+								{ status.total || 0 }
+							</dd>
 
 							{ status.failed > 0 && (
 								<>
-									<dt>{ __( 'Failed', 'static-export-wp' ) }</dt>
+									<dt>
+										{ __( 'Failed', 'static-export-wp' ) }
+									</dt>
 									<dd>{ status.failed }</dd>
 								</>
 							) }
 
 							{ status.started_at && (
 								<>
-									<dt>{ __( 'Started', 'static-export-wp' ) }</dt>
+									<dt>
+										{ __( 'Started', 'static-export-wp' ) }
+									</dt>
 									<dd>{ status.started_at }</dd>
 								</>
 							) }
 						</dl>
-						{ ( status.status === 'completed' || status.status === 'failed' ) && (
+						{ ( status.status === 'completed' ||
+							status.status === 'failed' ) && (
 							<div className="sewp-dashboard__post-export">
 								{ window.sewpConfig?.downloadUrl && (
 									<Button
@@ -124,7 +154,10 @@ export default function Dashboard( { onNavigate } ) {
 										href={ window.sewpConfig.downloadUrl }
 										className="sewp-dashboard__download"
 									>
-										{ __( 'Download ZIP', 'static-export-wp' ) }
+										{ __(
+											'Download ZIP',
+											'static-export-wp'
+										) }
 									</Button>
 								) }
 								{ window.sewpConfig?.previewUrl && (
@@ -134,7 +167,10 @@ export default function Dashboard( { onNavigate } ) {
 										target="_blank"
 										rel="noopener noreferrer"
 									>
-										{ __( 'Preview Site', 'static-export-wp' ) }
+										{ __(
+											'Preview Site',
+											'static-export-wp'
+										) }
 									</Button>
 								) }
 							</div>
@@ -143,9 +179,7 @@ export default function Dashboard( { onNavigate } ) {
 				</Card>
 			) }
 
-			{ status && status.status !== 'idle' && (
-				<SizeReport />
-			) }
+			{ status && status.status !== 'idle' && <SizeReport /> }
 		</div>
 	);
 }
