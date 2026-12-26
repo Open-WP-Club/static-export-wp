@@ -17,3 +17,5 @@ phpunit.xml.dist
 phpstan.neon
 phpstan-bootstrap.php
 README.md
+.phpunit.cache
+.phpunit.result.cache
