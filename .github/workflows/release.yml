@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -71,3 +73,11 @@ jobs:
           name: ${{ steps.version.outputs.VERSION }}
           generate_release_notes: true
           files: static-export-wp-${{ steps.version.outputs.VERSION }}.zip
+
+      # Plugin Hub installs {repository}.zip and verifies its SHA-256 and
+      # build provenance attestation.
+      - name: Publish the package for Plugin Hub
+        uses: Open-WP-Club/.github/actions/publish-plugin-package@main
+        with:
+          zip: static-export-wp-${{ github.ref_name }}.zip
+          tag: ${{ github.ref_name }}
