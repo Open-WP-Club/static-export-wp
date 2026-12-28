@@ -15,7 +15,7 @@ Export your WordPress site as static HTML files. Crawls every page like a browse
 ## Requirements
 
 - PHP 8.3+
-- WordPress 6.4+
+- WordPress 6.8+
 
 ## Installation
 
