@@ -5,7 +5,7 @@
  * Plugin URI:        https://github.com/open-wp-club/static-export-wp
  * Description:       Export your WordPress site as static HTML files. Crawls every page and saves a complete static copy with all assets.
  * Version:           1.1.2
- * Requires at least: 6.4
+ * Requires at least: 6.8
  * Requires PHP:      8.3
  * Author:            Static Export WP Contributors
  * Author URI:        https://github.com/open-wp-club/static-export-wp

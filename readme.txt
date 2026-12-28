@@ -1,7 +1,7 @@
 === Static Export WP ===
 Contributors: openwpclub
 Tags: static, export, html
-Requires at least: 6.4
+Requires at least: 6.8
 Tested up to: 7.1.4
 Requires PHP: 8.3
 Stable tag: 1.1.2
