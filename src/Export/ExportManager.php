@@ -672,7 +672,7 @@ final class ExportManager {
 	 */
 	private function asset_url_to_relative_path( string $url, string $site_url ): string {
 		$site_path = wp_parse_url( $site_url, PHP_URL_PATH ) ?? '';
-		$url_path  = wp_parse_url( $url, PHP_URL_PATH ) ?? '';
+		$url_path  = \StaticExportWP\Utility\PathHelper::decode_url_path( wp_parse_url( $url, PHP_URL_PATH ) ?? '' );
 
 		if ( '' !== $site_path && str_starts_with( $url_path, $site_path ) ) {
 			$url_path = substr( $url_path, strlen( $site_path ) );
@@ -710,23 +710,37 @@ final class ExportManager {
 		// Rewrite HTML references using all accumulated replacements.
 		$replacements = $this->image_optimizer->get_replacements();
 
-		if ( empty( $replacements ) || '' === $output_path || ! file_exists( $output_path ) ) {
+		// $output_path is relative to the output directory (as write_html()
+		// returns it), not to the current working directory.
+		$html_path = trailingslashit( $output_dir ) . ltrim( $output_path, '/' );
+		if ( empty( $replacements ) || '' === $output_path || ! is_file( $html_path ) ) {
 			return;
 		}
 
-		$html = file_get_contents( $output_path );
+		$html = file_get_contents( $html_path );
 
 		if ( false === $html ) {
 			return;
 		}
 
-		$html = str_replace(
-			array_keys( $replacements ),
-			array_values( $replacements ),
-			$html,
-		);
+		// Pages reference non-ASCII file names percent-encoded as well as raw.
+		$search  = array();
+		$replace = array();
+		foreach ( $replacements as $original => $webp ) {
+			$search[]  = $original;
+			$replace[] = $webp;
+			$encoded   = implode( '/', array_map( 'rawurlencode', explode( '/', $original ) ) );
+			if ( $encoded !== $original ) {
+				$search[]  = $encoded;
+				$replace[] = implode( '/', array_map( 'rawurlencode', explode( '/', $webp ) ) );
+				$search[]  = strtolower( $encoded );
+				$replace[] = strtolower( implode( '/', array_map( 'rawurlencode', explode( '/', $webp ) ) ) );
+			}
+		}
 
-		file_put_contents( $output_path, $html );
+		$html = str_replace( $search, $replace, $html );
+
+		file_put_contents( $html_path, $html );
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: static, export, html
 Requires at least: 6.4
 Tested up to: 7.1.4
 Requires PHP: 8.3
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,11 @@ Upload the release ZIP through Plugins > Add New > Upload Plugin and activate it
 Configure the destination in Static Export WP, then start an export.
 
 == Changelog ==
+
+= 1.1.2 =
+* Write pages and assets with non-ASCII (e.g. Cyrillic) URLs to decoded paths, so static hosts can serve them.
+* Rewrite image references to WebP after optimization, so pages no longer point to deleted originals.
+* Drop the content hash table on uninstall.
 
 = 1.1.1 =
 * Protect WordPress directories and require an export marker before recursive cleanup.

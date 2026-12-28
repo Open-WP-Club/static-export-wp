@@ -14,6 +14,7 @@ global $wpdb;
 // Drop custom tables.
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sewp_crawl_queue" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sewp_export_log" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}sewp_content_hashes" );
 
 // Remove options.
 delete_option( 'sewp_settings' );

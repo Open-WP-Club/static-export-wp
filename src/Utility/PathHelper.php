@@ -98,7 +98,7 @@ final class PathHelper {
 	 * @return string The resulting filesystem-relative path.
 	 */
 	public function url_to_filepath( string $url_path ): string {
-		$path = trim( wp_parse_url( $url_path, PHP_URL_PATH ) ?? '/', '/' );
+		$path = trim( self::decode_url_path( wp_parse_url( $url_path, PHP_URL_PATH ) ?? '/' ), '/' );
 
 		if ( '' === $path ) {
 			return 'index.html';
@@ -121,6 +121,19 @@ final class PathHelper {
 	 * @param string $relative_path Relative path to resolve against the base directory.
 	 * @return string|false The resolved absolute path, or false if it escapes the base directory.
 	 */
+	/**
+	 * Decode a URL path into the file name a web server looks up for it.
+	 * Servers decode %XX before mapping a request to disk, so a page at
+	 * /%d0%b1%d0%bb%d0%be%d0%b3/ must be written to блог/, not to a
+	 * directory literally named %d0%b1%d0%bb%d0%be%d0%b3.
+	 *
+	 * @param string $path URL path, possibly percent-encoded.
+	 * @return string Decoded path (NUL bytes removed).
+	 */
+	public static function decode_url_path( string $path ): string {
+		return str_replace( "\0", '', rawurldecode( $path ) );
+	}
+
 	public function safe_path( string $base_dir, string $relative_path ): string|false {
 		$resolved_base = realpath( $base_dir );
 		$base_dir      = rtrim( $resolved_base ? $resolved_base : $base_dir, '/' );

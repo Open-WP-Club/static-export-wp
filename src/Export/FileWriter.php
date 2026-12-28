@@ -199,7 +199,7 @@ final class FileWriter {
 	 */
 	private function asset_url_to_path( string $url, string $site_url ): string {
 		$site_path = wp_parse_url( $site_url, PHP_URL_PATH ) ?? '';
-		$url_path  = wp_parse_url( $url, PHP_URL_PATH ) ?? '';
+		$url_path  = PathHelper::decode_url_path( wp_parse_url( $url, PHP_URL_PATH ) ?? '' );
 
 		if ( '' !== $site_path && str_starts_with( $url_path, $site_path ) ) {
 			$url_path = substr( $url_path, strlen( $site_path ) );
@@ -217,7 +217,7 @@ final class FileWriter {
 	 */
 	private function url_to_local_path( string $url, string $site_url ): ?string {
 		$site_path = wp_parse_url( $site_url, PHP_URL_PATH ) ?? '';
-		$url_path  = wp_parse_url( $url, PHP_URL_PATH ) ?? '';
+		$url_path  = PathHelper::decode_url_path( wp_parse_url( $url, PHP_URL_PATH ) ?? '' );
 
 		if ( '' !== $site_path && str_starts_with( $url_path, $site_path ) ) {
 			$url_path = substr( $url_path, strlen( $site_path ) );

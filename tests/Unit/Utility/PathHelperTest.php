@@ -23,6 +23,11 @@ final class PathHelperTest extends TestCase {
 		$this->assertSame( 'index.html', $this->helper->url_to_filepath( '/' ) );
 	}
 
+	public function test_url_to_filepath_decodes_percent_encoded_path(): void {
+		$this->assertSame( 'блог/index.html', $this->helper->url_to_filepath( 'https://example.com/%d0%b1%d0%bb%d0%be%d0%b3/' ) );
+		$this->assertSame( 'a b.png', $this->helper->url_to_filepath( '/a%20b.png' ) );
+	}
+
 	public function test_url_to_filepath_page(): void {
 		$this->assertSame( 'about/index.html', $this->helper->url_to_filepath( '/about/' ) );
 	}
