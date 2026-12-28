@@ -115,13 +115,6 @@ final class PathHelper {
 	}
 
 	/**
-	 * Ensure a path doesn't escape the output directory (directory traversal prevention).
-	 *
-	 * @param string $base_dir      Absolute base directory that the result must stay within.
-	 * @param string $relative_path Relative path to resolve against the base directory.
-	 * @return string|false The resolved absolute path, or false if it escapes the base directory.
-	 */
-	/**
 	 * Decode a URL path into the file name a web server looks up for it.
 	 * Servers decode %XX before mapping a request to disk, so a page at
 	 * /%d0%b1%d0%bb%d0%be%d0%b3/ must be written to блог/, not to a
@@ -134,6 +127,13 @@ final class PathHelper {
 		return str_replace( "\0", '', rawurldecode( $path ) );
 	}
 
+	/**
+	 * Ensure a path doesn't escape the output directory (directory traversal prevention).
+	 *
+	 * @param string $base_dir      Absolute base directory that the result must stay within.
+	 * @param string $relative_path Relative path to resolve against the base directory.
+	 * @return string|false The resolved absolute path, or false if it escapes the base directory.
+	 */
 	public function safe_path( string $base_dir, string $relative_path ): string|false {
 		$resolved_base = realpath( $base_dir );
 		$base_dir      = rtrim( $resolved_base ? $resolved_base : $base_dir, '/' );
