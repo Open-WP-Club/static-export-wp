@@ -583,6 +583,20 @@ export default function Settings() {
 
 					<ToggleControl
 						__nextHasNoMarginBottom
+						label={ __(
+							'Keep data when the plugin is deleted',
+							'static-export-wp'
+						) }
+						help={ __(
+							'When off, deleting the plugin from the Plugins screen also removes its settings and export history. Exported files stay.',
+							'static-export-wp'
+						) }
+						checked={ !! form.keep_data }
+						onChange={ ( val ) => updateField( 'keep_data', val ) }
+					/>
+
+					<ToggleControl
+						__nextHasNoMarginBottom
 						label={ __( 'Email Notification', 'static-export-wp' ) }
 						help={ __(
 							'Send an email when a background export completes or fails.',

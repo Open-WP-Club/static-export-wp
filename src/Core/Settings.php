@@ -85,6 +85,7 @@ final class Settings {
 			'headers_content'        => '',
 			'minify_css'             => false,
 			'minify_js'              => false,
+			'keep_data'              => false,
 		);
 	}
 
@@ -205,6 +206,7 @@ final class Settings {
 			'headers_content'        => sanitize_textarea_field( $values['headers_content'] ?? '' ),
 			'minify_css'             => (bool) ( $values['minify_css'] ?? false ),
 			'minify_js'              => (bool) ( $values['minify_js'] ?? false ),
+			'keep_data'              => (bool) ( $values['keep_data'] ?? false ),
 		);
 	}
 }

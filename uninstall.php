@@ -9,6 +9,12 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
+// Keep everything when the site owner chose to keep the data.
+$sewp_settings = get_option( 'sewp_settings', array() );
+if ( is_array( $sewp_settings ) && ! empty( $sewp_settings['keep_data'] ) ) {
+	return;
+}
+
 global $wpdb;
 
 // Drop custom tables.
