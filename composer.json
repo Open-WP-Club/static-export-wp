@@ -7,13 +7,21 @@
 		"php": ">=8.3",
 		"matthiasmullie/minify": "^1.3"
 	},
+	"repositories": [
+		{
+			"type": "vcs",
+			"url": "https://github.com/Open-WP-Club/dev-tools",
+			"no-api": true
+		}
+	],
 	"require-dev": {
-		"phpunit/phpunit": "^11.0",
-		"wp-coding-standards/wpcs": "^3.0",
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-		"yoast/phpunit-polyfills": "^3.0",
+		"openwpclub/dev-tools": "^1.1",
 		"phpstan/phpstan": "^2.2",
-		"szepeviktor/phpstan-wordpress": "^2.0"
+		"phpunit/phpunit": "^11.0",
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"wp-coding-standards/wpcs": "^3.0",
+		"yoast/phpunit-polyfills": "^3.0"
 	},
 	"autoload": {
 		"psr-4": {
@@ -27,7 +35,8 @@
 	},
 	"config": {
 		"allow-plugins": {
-			"dealerdirect/phpcodesniffer-composer-installer": true
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"digitalrevolution/php-codesniffer-baseline": true
 		},
 		"platform": {
 			"php": "8.3.0"
@@ -37,6 +46,9 @@
 		"test": "phpunit",
 		"phpcs": "phpcs",
 		"phpcbf": "phpcbf",
-		"phpstan": "phpstan analyse --memory-limit=1G"
+		"phpstan": "phpstan analyse --memory-limit=1G",
+		"check": "owc-check",
+		"post-install-cmd": "test ! -f vendor/bin/owc-hooks || vendor/bin/owc-hooks install",
+		"post-update-cmd": "test ! -f vendor/bin/owc-hooks || vendor/bin/owc-hooks install"
 	}
 }
